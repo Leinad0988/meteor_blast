@@ -1,0 +1,149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seleccionar Personaje</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        body.selector-espacial {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #172042 0%, #090d1a 70%);
+            color: #eef2ff;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 28px 18px;
+        }
+        .contenedor-selector {
+            max-width: 980px;
+            margin: 0 auto;
+        }
+        .encabezado-selector {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        .encabezado-selector h1 {
+            margin: 0 0 6px;
+            font-size: 1.7rem;
+            color: #c7d2fe;
+        }
+        .encabezado-selector p {
+            margin: 0;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+        .grid-cartas {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: stretch;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+        .personaje-card {
+            flex: 0 1 210px;
+            background: rgba(18, 26, 54, 0.88);
+            border: 1px solid rgba(129, 140, 248, 0.28);
+            border-radius: 14px;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .personaje-card:hover {
+            transform: translateY(-3px);
+            border-color: #818cf8;
+            box-shadow: 0 10px 24px rgba(79, 70, 229, 0.22);
+        }
+        .personaje-card img.personaje-img {
+            width: 84px;
+            height: 84px;
+            object-fit: cover;
+            border-radius: 12px;
+            margin-bottom: 10px;
+        }
+        .personaje-nombre {
+            margin: 0;
+            font-size: 1rem;
+            color: #f1f5f9;
+        }
+        .panel-actual {
+            background: rgba(18, 26, 54, 0.92);
+            border: 1.5px solid rgba(99, 102, 241, 0.65);
+            border-radius: 16px;
+            padding: 22px;
+            text-align: center;
+            max-width: 440px;
+            margin: 0 auto;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+        }
+        .panel-actual h2 {
+            margin: 0 0 14px;
+            font-size: 1.15rem;
+            color: #a5b4fc;
+        }
+        .panel-actual img.personaje-img {
+            width: 96px;
+            height: 96px;
+            object-fit: cover;
+            border-radius: 14px;
+            border: 2px solid #818cf8;
+            margin-bottom: 10px;
+        }
+        .btn-ir-tablero {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 10px 24px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            border-radius: 9px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .btn-ir-tablero:hover {
+            filter: brightness(1.12);
+        }
+    </style>
+</head>
+<body class="selector-espacial">
+    <div class="contenedor-selector">
+        <div class="encabezado-selector">
+            <h1>Elige tu personaje</h1>
+            <p>Haz clic en una tarjeta para seleccionarlo y entrar al tablero</p>
+        </div>
+
+        <div class="grid-cartas">
+            {% for item in personajes %}
+            <div class="personaje-card" data-url="{% url 'seleccionar_personaje' item.id %}">
+                <img class="personaje-img" src="{{ item.imagen_url }}" alt="{{ item.nombre }}">
+                <div class="personaje-info">
+                    <h3 class="personaje-nombre">{{ item.nombre }} #{{ item.id }}</h3>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if personaje_seleccionado %}
+        <div class="panel-actual">
+            <h2>Personaje seleccionado</h2>
+            <img class="personaje-img" src="{{ personaje_seleccionado.imagen_url }}" alt="{{ personaje_seleccionado.nombre }}">
+            <h3 class="personaje-nombre">{{ personaje_seleccionado.nombre }}</h3>
+            <a href="{% url 'tablero' %}" class="btn-ir-tablero">Ir al tablero →</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <script>
+        document.querySelectorAll(".personaje-card[data-url]").forEach((card) => {
+            card.addEventListener("click", async () => {
+                const res = await fetch(card.dataset.url, {
+                    method: "POST",
+                    headers: { "X-CSRFToken": "{{ csrf_token }}" },
+                });
+                if (res.ok) location.reload();
+            });
+        });
+    </script>
+</body>
+</html>

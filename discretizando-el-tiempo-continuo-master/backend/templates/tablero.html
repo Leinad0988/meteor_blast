@@ -1,0 +1,272 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tablero Espacial</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        body.juego-espacial {
+            margin: 0;
+            min-height: 100vh;
+            background: radial-gradient(circle at top, #172042 0%, #090d1a 70%);
+            color: #eef2ff;
+            font-family: system-ui, -apple-system, sans-serif;
+            padding: 24px 16px;
+        }
+        .tablero-wrapper {
+            max-width: 1060px;
+            margin: 0 auto;
+        }
+        .barra-superior {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            background: rgba(18, 26, 54, 0.88);
+            border: 1px solid rgba(129, 140, 248, 0.35);
+            border-radius: 14px;
+            padding: 12px 18px;
+            margin-bottom: 18px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+        }
+        .info-personaje {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .info-personaje img.personaje-img {
+            width: 46px;
+            height: 46px;
+            object-fit: cover;
+            border-radius: 10px;
+            border: 2px solid #818cf8;
+        }
+        .titulo-juego {
+            margin: 0;
+            font-size: 1.25rem;
+            color: #c7d2fe;
+        }
+        .sub-controles {
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .acciones-juego {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .btn-espacial {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            border: none;
+            padding: 9px 16px;
+            font-size: 13.5px;
+            border-radius: 9px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            transition: transform 0.12s ease, filter 0.15s ease;
+        }
+        .btn-espacial:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
+        .btn-secundario {
+            background: rgba(30, 41, 75, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .marco-tablero {
+            width: 100%;
+            max-width: 1000px;
+            margin: 0 auto;
+            border-radius: 16px;
+            border: 2px solid rgba(99, 102, 241, 0.65);
+            overflow: hidden;
+            background: #000000;
+            box-shadow: 0 0 40px rgba(79, 70, 229, 0.25);
+            min-height: 240px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #frame {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        .estado-error {
+            color: #fca5a5;
+            font-size: 0.9rem;
+            text-align: center;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+        .ayuda-teclas {
+            margin-top: 10px;
+            text-align: center;
+            font-size: 0.85rem;
+            color: #a5b4fc;
+        }
+        .info-poder-abajo {
+            margin: 8px auto 0;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            background: rgba(18, 26, 54, 0.72);
+            border: 1px solid rgba(129, 140, 248, 0.25);
+            border-radius: 10px;
+            padding: 8px 14px;
+            max-width: 680px;
+        }
+        .info-poder-abajo strong {
+            color: #c7d2fe;
+        }
+        kbd {
+            background: rgba(30, 41, 75, 0.95);
+            border: 1px solid rgba(129, 140, 248, 0.4);
+            border-radius: 5px;
+            padding: 2px 7px;
+            font-size: 0.8rem;
+            color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="juego-espacial">
+    <div class="tablero-wrapper">
+        <div class="barra-superior">
+            <div class="info-personaje">
+                {% if personaje_activo.imagen_url %}
+                    <img class="personaje-img" src="{{ personaje_activo.imagen_url }}" alt="{{ personaje_activo.nombre }}">
+                {% endif %}
+                <div>
+                    <h2 class="titulo-juego">
+                        {% if personaje_activo %}{{ personaje_activo.nombre }}{% else %}Tablero{% endif %}
+                    </h2>
+                    <div class="sub-controles">Sector de asteroides · 1000×500</div>
+                </div>
+            </div>
+
+            <div class="acciones-juego">
+                <button id="btn-reiniciar" class="btn-espacial" type="button">🔄 Reiniciar</button>
+                <a href="/api/seleccion-personaje" class="btn-espacial btn-secundario">👤 Personajes</a>
+            </div>
+        </div>
+
+        <div class="marco-tablero">
+            <img id="frame" alt="Tablero del juego">
+        </div>
+
+        <div id="estado-error" class="estado-error"></div>
+
+        <div class="ayuda-teclas">
+            Mover: <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> · Disparar: <kbd>B</kbd> · Poder: <kbd>N</kbd>
+        </div>
+
+        <div id="info-poder-abajo" class="info-poder-abajo">
+            Personaje: <strong id="nombre-personaje-abajo">{% if personaje_activo %}{{ personaje_activo.nombre }}{% else %}Sin seleccionar{% endif %}</strong>
+            · Poder (<kbd>N</kbd>): <span id="texto-poder-abajo">Habilidad especial disponible</span>
+        </div>
+    </div>
+
+    <script>
+        const img = document.getElementById("frame");
+        const btnReiniciar = document.getElementById("btn-reiniciar");
+        const estadoError = document.getElementById("estado-error");
+        const spanPoderAbajo = document.getElementById("texto-poder-abajo");
+        const PERSONAJE_ID = Number("{{ personaje_activo.id|default:0 }}");
+        const TECLAS = ["w", "a", "s", "d", "b", "n"];
+
+        const PODERES_POR_ID = {
+            1: "Ráfagas en 4 direcciones",
+            2: "Escudo protector de 5 impactos (recarga tras 20 asteroides)",
+            3: "Traspasar meteoritos temporalmente",
+        };
+
+        if (spanPoderAbajo) {
+            spanPoderAbajo.textContent =
+                PODERES_POR_ID[PERSONAJE_ID] || "Habilidad especial disponible";
+        }
+
+        let ultimaTecla = "";
+        let ocupada = false;
+        let controladorActual = null;
+        let reiniciando = false;
+
+        async function cargarFrame(nuevoJuego = false) {
+            if (reiniciando && !nuevoJuego) return;
+            if (ocupada && !nuevoJuego) return;
+
+            if (nuevoJuego) {
+                reiniciando = true;
+                if (controladorActual) {
+                    controladorActual.abort();
+                }
+            }
+
+            ocupada = true;
+            const controlador = new AbortController();
+            controladorActual = controlador;
+
+            const teclaAEnviar = ultimaTecla;
+            ultimaTecla = "";
+
+            try {
+                let url = "{% url 'generar_imagen' %}" + "?tecla=" + encodeURIComponent(teclaAEnviar);
+                if (nuevoJuego) {
+                    url += "&nuevo_juego=1";
+                }
+                url += "&_=" + Date.now();
+
+                const res = await fetch(url, { signal: controlador.signal });
+                if (!res.ok) {
+                    const texto = await res.text();
+                    estadoError.textContent = texto || ("Error HTTP " + res.status);
+                    return;
+                }
+
+                estadoError.textContent = "";
+                const blob = await res.blob();
+                const anterior = img.src;
+                img.src = URL.createObjectURL(blob);
+                if (anterior.startsWith("blob:")) URL.revokeObjectURL(anterior);
+            } catch (err) {
+                if (err.name !== "AbortError") {
+                    estadoError.textContent = "No se pudo cargar el frame del juego.";
+                }
+            } finally {
+                if (controladorActual === controlador) {
+                    controladorActual = null;
+                }
+                ocupada = false;
+                if (nuevoJuego) {
+                    reiniciando = false;
+                }
+            }
+        }
+
+        cargarFrame();
+
+        // Avance continuo de asteroides y balas
+        setInterval(() => {
+            cargarFrame(false);
+        }, 60);
+
+        btnReiniciar.addEventListener("click", () => {
+            ultimaTecla = "";
+            cargarFrame(true);
+        });
+
+        document.addEventListener("keydown", (e) => {
+            const tecla = e.key.toLowerCase();
+            if (!TECLAS.includes(tecla)) return;
+            e.preventDefault();
+            ultimaTecla = tecla;
+            cargarFrame(false);
+        });
+    </script>
+</body>
+</html>
